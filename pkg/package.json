@@ -1,0 +1,15 @@
+{
+  "name": "des_bmp_wasm",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "des_bmp_wasm_bg.wasm",
+    "des_bmp_wasm.js",
+    "des_bmp_wasm.d.ts"
+  ],
+  "main": "des_bmp_wasm.js",
+  "types": "des_bmp_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
