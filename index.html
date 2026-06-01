@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cifrado de Imágenes DES</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+        background-color: #1e1e1e;
+        color: #fff;
+      }
+      .container {
+        background: #2d2d2d;
+        padding: 20px;
+        border-radius: 8px;
+        width: 500px;
+      }
+      input[type="text"],
+      input[type="file"] {
+        width: 90%;
+        padding: 8px;
+        margin-bottom: 15px;
+        background: #444;
+        color: white;
+        border: 1px solid #555;
+      }
+      button {
+        padding: 10px 15px;
+        margin-right: 10px;
+        cursor: pointer;
+        background: #0078d7;
+        color: white;
+        border: none;
+        border-radius: 4px;
+      }
+      button:hover {
+        background: #005a9e;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Cifrado DES para Imágenes BMP</h2>
+
+      <label>Archivo de entrada:</label>
+      <input type="file" id="fileInput" accept=".bmp" /><br />
+
+      <label>Llave (DES=8bytes):</label>
+      <input type="text" id="keyInput" maxlength="8" /><br />
+
+      <label>Vector de Inicialización (C0) (DES=8bytes):</label>
+      <input type="text" id="ivInput" maxlength="8" /><br />
+
+      <fieldset style="border: 1px solid #555; margin-bottom: 15px">
+        <legend>Modo de operación:</legend>
+        <input type="radio" id="ecb" name="mode" value="ECB" checked />
+        <label for="ecb">ECB</label>
+        <input type="radio" id="cbc" name="mode" value="CBC" />
+        <label for="cbc">CBC</label>
+        <input type="radio" id="cfb" name="mode" value="CFB" />
+        <label for="cfb">CFB</label>
+        <input type="radio" id="ofb" name="mode" value="OFB" />
+        <label for="ofb">OFB</label>
+        <input type="radio" id="ctr" name="mode" value="CTR" />
+        <label for="ctr">CTR</label>
+      </fieldset>
+
+      <button id="btnCifrar">Cifrar</button>
+      <button id="btnDescifrar">Descifrar</button>
+    </div>
+
+    <script type="module">
+      // Importamos la librería que generará wasm-pack
+      import init, { procesar_imagen } from "./pkg/des_bmp_wasm.js";
+
+      async function run() {
+        await init(); // Inicializar WASM
+
+        const processFile = (isEncrypt) => {
+          const fileInput = document.getElementById("fileInput").files[0];
+          if (!fileInput) return alert("Selecciona un archivo BMP.");
+
+          const key = document.getElementById("keyInput").value;
+          const iv = document.getElementById("ivInput").value;
+          const mode = document.querySelector(
+            'input[name="mode"]:checked',
+          ).value;
+
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            const arrayBuffer = e.target.result;
+            const uint8Array = new Uint8Array(arrayBuffer);
+
+            try {
+              // Llamada a RUST
+              const resultado = procesar_imagen(
+                uint8Array,
+                key,
+                iv,
+                mode,
+                isEncrypt,
+              );
+              descargarArchivo(resultado, fileInput.name, mode, isEncrypt);
+            } catch (error) {
+              alert("Error procesando imagen: " + error);
+            }
+          };
+          reader.readAsArrayBuffer(fileInput);
+        };
+
+        document
+          .getElementById("btnCifrar")
+          .addEventListener("click", () => processFile(true));
+        document
+          .getElementById("btnDescifrar")
+          .addEventListener("click", () => processFile(false));
+      }
+
+      function descargarArchivo(data, originalName, mode, isEncrypt) {
+        const blob = new Blob([data], { type: "image/bmp" });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+
+        // Generar el nombre de salida según tu regla
+        const op = isEncrypt ? "e" : "d";
+        const baseName = originalName.replace(".bmp", "");
+        a.download = `${baseName}_${op}${mode}.bmp`;
+
+        a.href = url;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }
+
+      run();
+    </script>
+  </body>
+</html>
